@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Masters: Multiplication Mania!</title>
+    <!-- Tailwind CSS for modern fluid styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for retro/bold look -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #0f172a; /* Dark slate */
+        }
+        .heading-font {
+            font-family: 'Fredoka One', cursive;
+        }
+        /* Neobrutalist design effects */
+        .neo-card {
+            border: 4px solid #000000;
+            box-shadow: 8px 8px 0px 0px #000000;
+        }
+        .neo-btn {
+            border: 3px solid #000000;
+            box-shadow: 4px 4px 0px 0px #000000;
+            transition: all 0.1s ease;
+        }
+        .neo-btn:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px 0px #000000;
+        }
+        .neo-btn-lg {
+            border: 4px solid #000000;
+            box-shadow: 6px 6px 0px 0px #000000;
+            transition: all 0.1s ease;
+        }
+        .neo-btn-lg:active:not(:disabled) {
+            transform: translate(3px, 3px);
+            box-shadow: 3px 3px 0px 0px #000000;
+        }
+        /* Shake Animation for incorrect replies */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        /* Pop/Pulse effects */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-out;
+        }
+        /* Focus state helper */
+        .cursor-blink {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink {
+            from, to { background-color: transparent }
+            50% { background-color: #000000 }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-4 bg-gradient-to-br from-indigo-950 via-purple-900 to-pink-900 select-none overflow-x-hidden">
+
+    <!-- Confetti Canvas overlay for wins -->
+    <canvas id="confetti-canvas" class="fixed top-0 left-0 w-full h-full pointer-events-none z-50"></canvas>
+
+    <!-- Top Navigation / Title -->
+    <header class="w-full max-w-lg mt-2 mb-4 text-center">
+        <h1 class="heading-font text-3xl md:text-4xl text-amber-300 tracking-wider drop-shadow-[4px_4px_0px_rgba(0,0,0,1)] uppercase">
+            ⚡ Math Masters ⚡
+        </h1>
+        <p class="text-white text-xs md:text-sm font-bold tracking-widest mt-1 opacity-90 uppercase">
+            Can you conquer the Multiplication Challenge?
+        </p>
+    </header>
+
+    <!-- Main Game Area Container -->
+    <main class="w-full max-w-lg flex-grow flex flex-col justify-center gap-4">
+
+        <!-- SCOREBOARD ROW -->
+        <section class="grid grid-cols-3 gap-3 w-full" aria-label="Scoreboard">
+            <!-- Correct Score Box -->
+            <div class="neo-card bg-emerald-400 p-2 md:p-3 text-center rounded-2xl flex flex-col justify-center">
+                <span class="text-xs font-black uppercase text-emerald-950 tracking-wider">Correct</span>
+                <span id="score-correct" class="heading-font text-2xl md:text-3xl text-white drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">0</span>
+            </div>
+            <!-- Streak Box with Fire Emoji -->
+            <div id="streak-container" class="neo-card bg-amber-400 p-2 md:p-3 text-center rounded-2xl flex flex-col justify-center transition-all duration-300">
+                <span class="text-xs font-black uppercase text-amber-950 tracking-wider flex items-center justify-center gap-1">
+                    Streak <span class="animate-bounce">🔥</span>
+                </span>
+                <span id="score-streak" class="heading-font text-2xl md:text-3xl text-white drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">0</span>
+            </div>
+            <!-- Incorrect Score Box -->
+            <div class="neo-card bg-rose-400 p-2 md:p-3 text-center rounded-2xl flex flex-col justify-center">
+                <span class="text-xs font-black uppercase text-rose-950 tracking-wider">Wrong</span>
+                <span id="score-incorrect" class="heading-font text-2xl md:text-3xl text-white drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">0</span>
+            </div>
+        </section>
+
+        <!-- TABLE SELECTION CAROUSEL -->
+        <section class="neo-card bg-blue-300 p-3 rounded-2xl text-center">
+            <h2 class="text-xs font-black uppercase text-blue-950 tracking-wider mb-2">Practice Multiplier</h2>
+            <div class="flex gap-2 overflow-x-auto pb-1 px-1 scrollbar-thin snap-x" id="table-selectors-container">
+                <!-- Selectors generated by JS -->
+            </div>
+        </section>
+
+        <!-- PRIMARY WORKSPACE (QUESTION & INPUT / FEEDBACK) -->
+        <section id="game-card" class="neo-card bg-white rounded-3xl p-6 flex flex-col items-center justify-between min-h-[380px] transition-all duration-300 relative overflow-hidden">
+            
+            <!-- STATE 1: QUESTION PANEL -->
+            <div id="panel-question" class="w-full flex flex-col items-center justify-between h-full flex-grow">
+                <!-- Massive Equation -->
+                <div class="my-auto py-4 text-center">
+                    <div class="text-slate-400 text-sm font-black uppercase tracking-widest mb-2">Find the answer:</div>
+                    <div class="flex items-center justify-center gap-4 text-6xl md:text-7xl font-black heading-font text-slate-900 tracking-tight select-none">
+                        <span id="display-factor1">7</span>
+                        <span class="text-rose-500">×</span>
+                        <span id="display-factor2">8</span>
+                        <span class="text-blue-500">=</span>
+                    </div>
+                </div>
+
+                <!-- Answer Display Bubble -->
+                <div class="w-full max-w-xs mb-4">
+                    <div class="neo-card bg-slate-100 rounded-2xl p-4 flex items-center justify-center relative min-h-[80px]">
+                        <span id="user-typed-answer" class="heading-font text-4xl md:text-5xl text-indigo-600 tracking-wide"></span>
+                        <!-- Visual Input cursor indicator when empty -->
+                        <span id="input-placeholder" class="text-slate-400 heading-font text-4xl md:text-5xl">?</span>
+                        <span id="cursor" class="w-1 h-10 ml-1 cursor-blink bg-black rounded-full inline-block"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATE 2: FEEDBACK PANEL (Hidden by default) -->
+            <div id="panel-feedback" class="w-full hidden flex-col items-center justify-center text-center py-6 flex-grow">
+                <div id="feedback-emoji" class="text-7xl md:text-8xl mb-4 animate-bounce">🎉</div>
+                <h3 id="feedback-title" class="heading-font text-4xl md:text-5xl uppercase tracking-wider mb-2 text-emerald-500 drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                    Correct!
+                </h3>
+                <p id="feedback-detail" class="text-xl md:text-2xl font-bold text-slate-700 max-w-sm">
+                    7 × 8 is indeed <span class="heading-font text-indigo-600">56</span>!
+                </p>
+                <div id="streak-bonus-msg" class="mt-2 text-sm font-black text-amber-500 animate-pulse uppercase tracking-wider hidden">
+                    🔥 Double streak bonus!
+                </div>
+            </div>
+
+        </section>
+
+        <!-- INPUT ACTION / CONTROL CONTAINER (NUMPAD OR NEXT BUTTON) -->
+        <section id="control-card" class="w-full flex flex-col gap-3">
+            
+            <!-- CONTROLS FOR QUESTION PANEL: Numpad + Submit -->
+            <div id="keyboard-controls" class="flex flex-col gap-3 w-full">
+                <!-- Virtual Numpad Grid -->
+                <div class="grid grid-cols-3 gap-2.5 w-full">
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="1">1</button>
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="2">2</button>
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="3">3</button>
+                    
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="4">4</button>
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="5">5</button>
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="6">6</button>
+                    
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="7">7</button>
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="8">8</button>
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="9">9</button>
+                    
+                    <!-- Clear Key -->
+                    <button id="btn-clear" class="neo-btn bg-rose-400 hover:bg-rose-300 text-xl font-black py-4 rounded-xl text-black flex items-center justify-center uppercase tracking-wide">
+                        Clear
+                    </button>
+                    <!-- Zero -->
+                    <button class="neo-btn numkey bg-yellow-300 hover:bg-yellow-200 text-2xl md:text-3xl font-black py-4 rounded-xl text-black" data-value="0">0</button>
+                    <!-- Backspace Key -->
+                    <button id="btn-backspace" class="neo-btn bg-orange-400 hover:bg-orange-300 text-xl font-black py-4 rounded-xl text-black flex items-center justify-center">
+                        ⌫
+                    </button>
+                </div>
+
+                <!-- Main Giant Submit Button -->
+                <button id="btn-submit" class="neo-btn-lg bg-emerald-400 hover:bg-emerald-300 text-black heading-font text-2xl md:text-3xl py-4 w-full rounded-2xl flex items-center justify-center gap-2 uppercase tracking-widest disabled:opacity-50 disabled:pointer-events-none">
+                    Check Answer! 🚀
+                </button>
+            </div>
+
+            <!-- CONTROLS FOR FEEDBACK PANEL: Big Next Button -->
+            <div id="feedback-controls" class="w-full hidden">
+                <button id="btn-next" class="neo-btn-lg bg-indigo-400 hover:bg-indigo-300 text-black heading-font text-2xl md:text-3xl py-5 w-full rounded-2xl flex items-center justify-center gap-3 uppercase tracking-wider">
+                    Next Question ➡️
+                </button>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer Controls & Info -->
+    <footer class="w-full max-w-lg mt-4 mb-2 flex items-center justify-between text-xs font-black uppercase text-indigo-200 px-2">
+        <span>Keyboard input active (0-9, Enter, Backspace)</span>
+        <button id="btn-reset-score" class="hover:text-rose-400 underline decoration-2 underline-offset-2">
+            Reset Stats
+        </button>
+    </footer>
+
+    <!-- MAIN GAME JAVASCRIPT ENGINE -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Web Audio Synthesizer Context
+            let audioCtx = null;
+
+            function initAudio() {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            // Sounds Synthesis functions
+            function playSound(type) {
+                try {
+                    initAudio();
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    
+                    const now = audioCtx.currentTime;
+                    
+                    if (type === 'tick') {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.frequency.setValueAtTime(450, now);
+                        gain.gain.setValueAtTime(0.04, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.05);
+                    } 
+                    else if (type === 'correct') {
+                        // Playful ascending arpeggio
+                        const notes = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
+                        notes.forEach((freq, i) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+                            gain.gain.setValueAtTime(0.12, now + i * 0.08);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + i * 0.08);
+                            osc.stop(now + i * 0.08 + 0.40);
+                        });
+                    } 
+                    else if (type === 'incorrect') {
+                        // Sad descending slide
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(220, now); // A3
+                        osc.frequency.linearRampToValueAtTime(110, now + 0.45); // A2 descending
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.45);
+                    }
+                } catch (e) {
+                    // Audio context could fail depending on security restrictions, ignore silently
+                }
+            }
+
+            // Confetti Particle Engine
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            let confettiActive = false;
+            let particles = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = canvas.height + 20;
+                    this.size = Math.random() * 12 + 8;
+                    this.speedX = Math.random() * 8 - 4;
+                    this.speedY = -(Math.random() * 14 + 10);
+                    this.gravity = 0.45;
+                    this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                    this.rotation = Math.random() * 360;
+                    this.rotationSpeed = Math.random() * 10 - 5;
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    this.speedY += this.gravity;
+                    this.rotation += this.rotationSpeed;
+                }
+                draw() {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate((this.rotation * Math.PI) / 180);
+                    ctx.fillStyle = this.color;
+                    ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                    ctx.restore();
+                }
+            }
+
+            function triggerConfetti() {
+                confettiActive = true;
+                particles = [];
+                for (let i = 0; i < 75; i++) {
+                    particles.push(new Particle());
+                }
+                animateConfetti();
+            }
+
+            function animateConfetti() {
+                if (!confettiActive) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach((p, idx) => {
+                    p.update();
+                    p.draw();
+                    // Remove offscreen
+                    if (p.y > canvas.height + 40) {
+                        particles.splice(idx, 1);
+                    }
+                });
+                if (particles.length > 0) {
+                    requestAnimationFrame(animateConfetti);
+                } else {
+                    confettiActive = false;
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            // Game State variables
+            let scoreCorrect = 0;
+            let scoreIncorrect = 0;
+            let currentStreak = 0;
+            let selectedTable = 'all'; // Default: practice all tables 1-12
+            
+            let factor1 = 1;
+            let factor2 = 1;
+            let correctValue = 0;
+            let userTypedInput = "";
+            let currentMode = 'question'; // 'question' or 'feedback'
+
+            // Query Selectors
+            const displayFactor1 = document.getElementById('display-factor1');
+            const displayFactor2 = document.getElementById('display-factor2');
+            const userTypedAnswer = document.getElementById('user-typed-answer');
+            const inputPlaceholder = document.getElementById('input-placeholder');
+            const cursor = document.getElementById('cursor');
+            
+            const panelQuestion = document.getElementById('panel-question');
+            const panelFeedback = document.getElementById('panel-feedback');
+            const keyboardControls = document.getElementById('keyboard-controls');
+            const feedbackControls = document.getElementById('feedback-controls');
+            
+            const textScoreCorrect = document.getElementById('score-correct');
+            const textScoreIncorrect = document.getElementById('score-incorrect');
+            const textScoreStreak = document.getElementById('score-streak');
+            const streakContainer = document.getElementById('streak-container');
+            
+            const feedbackEmoji = document.getElementById('feedback-emoji');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDetail = document.getElementById('feedback-detail');
+            const streakBonusMsg = document.getElementById('streak-bonus-msg');
+            const gameCard = document.getElementById('game-card');
+
+            const btnSubmit = document.getElementById('btn-submit');
+            const btnNext = document.getElementById('btn-next');
+            const btnClear = document.getElementById('btn-clear');
+            const btnBackspace = document.getElementById('btn-backspace');
+            const btnResetScore = document.getElementById('btn-reset-score');
+            const tableSelectorsContainer = document.getElementById('table-selectors-container');
+
+            // Generate Multiplication selectors (All, 1, 2, ..., 12)
+            function generateTableSelectors() {
+                const options = ['all', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+                tableSelectorsContainer.innerHTML = '';
+                
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = `snap-center shrink-0 neo-btn px-4 py-2 font-black rounded-full text-sm transition-all uppercase tracking-wide`;
+                    if (opt === 'all') {
+                        btn.textContent = 'Mix 🎲';
+                        btn.classList.add(selectedTable === 'all' ? 'bg-amber-400' : 'bg-white');
+                    } else {
+                        btn.textContent = `×${opt}`;
+                        btn.classList.add(selectedTable === opt ? 'bg-amber-400' : 'bg-white');
+                    }
+                    
+                    btn.addEventListener('click', () => {
+                        playSound('tick');
+                        selectedTable = opt;
+                        generateTableSelectors();
+                        newQuestion();
+                    });
+                    tableSelectorsContainer.appendChild(btn);
+                });
+            }
+
+            // Generate a random math calculation
+            function generateQuestion() {
+                if (selectedTable === 'all') {
+                    factor1 = Math.floor(Math.random() * 12) + 1; // 1 to 12
+                    factor2 = Math.floor(Math.random() * 12) + 1; // 1 to 12
+                } else {
+                    factor1 = parseInt(selectedTable);
+                    factor2 = Math.floor(Math.random() * 12) + 1; // 1 to 12
+                    // Randomly swap sides to avoid fatigue (e.g. sometimes 5 x 8, sometimes 8 x 5)
+                    if (Math.random() > 0.5) {
+                        const temp = factor1;
+                        factor1 = factor2;
+                        factor2 = temp;
+                    }
+                }
+                correctValue = factor1 * factor2;
+
+                displayFactor1.textContent = factor1;
+                displayFactor2.textContent = factor2;
+            }
+
+            // Start a clean, fresh question
+            function newQuestion() {
+                currentMode = 'question';
+                userTypedInput = "";
+                updateInputDisplay();
+
+                // Swap Panel View
+                panelQuestion.classList.remove('hidden');
+                panelFeedback.classList.add('hidden');
+                keyboardControls.classList.remove('hidden');
+                feedbackControls.classList.add('hidden');
+
+                // Generate and display question
+                generateQuestion();
+
+                // Apply animations & resets
+                gameCard.className = "neo-card bg-white rounded-3xl p-6 flex flex-col items-center justify-between min-h-[380px] transition-all duration-300 relative overflow-hidden animate-pop";
+                setTimeout(() => {
+                    gameCard.classList.remove('animate-pop');
+                }, 300);
+            }
+
+            // Keyboard and key clicks handler to update input
+            function appendInput(val) {
+                if (currentMode !== 'question') return;
+                if (userTypedInput.length >= 3) return; // Cap at 3 digits (max answer is 12*12 = 144)
+                
+                playSound('tick');
+                userTypedInput += val;
+                updateInputDisplay();
+            }
+
+            function performBackspace() {
+                if (currentMode !== 'question') return;
+                playSound('tick');
+                userTypedInput = userTypedInput.slice(0, -1);
+                updateInputDisplay();
+            }
+
+            function performClear() {
+                if (currentMode !== 'question') return;
+                playSound('tick');
+                userTypedInput = "";
+                updateInputDisplay();
+            }
+
+            function updateInputDisplay() {
+                if (userTypedInput === "") {
+                    userTypedAnswer.textContent = "";
+                    inputPlaceholder.classList.remove('hidden');
+                    cursor.classList.remove('hidden');
+                    btnSubmit.disabled = true;
+                } else {
+                    userTypedAnswer.textContent = userTypedInput;
+                    inputPlaceholder.classList.add('hidden');
+                    cursor.classList.add('hidden');
+                    btnSubmit.disabled = false;
+                }
+            }
+
+            // Check final user answer
+            function checkAnswer() {
+                if (currentMode !== 'question') return;
+                if (userTypedInput === "") return;
+
+                const parsedAnswer = parseInt(userTypedInput);
+                const isCorrect = (parsedAnswer === correctValue);
+
+                currentMode = 'feedback';
+                panelQuestion.classList.add('hidden');
+                panelFeedback.classList.remove('hidden');
+                keyboardControls.classList.add('hidden');
+                feedbackControls.classList.remove('hidden');
+
+                if (isCorrect) {
+                    playSound('correct');
+                    scoreCorrect++;
+                    currentStreak++;
+                    triggerConfetti();
+
+                    // Apply visual success states
+                    gameCard.className = "neo-card bg-emerald-100 rounded-3xl p-6 flex flex-col items-center justify-between min-h-[380px] transition-all duration-300 relative overflow-hidden animate-pop";
+                    
+                    feedbackEmoji.textContent = "🎉";
+                    feedbackTitle.textContent = "Awesome Job!";
+                    feedbackTitle.className = "heading-font text-4xl md:text-5xl uppercase tracking-wider mb-2 text-emerald-600 drop-shadow-[2px_2px_0px_rgba(0,0,0,1)] animate-bounce";
+                    feedbackDetail.innerHTML = `You nailed it! <span class="heading-font text-indigo-700 text-3xl md:text-4xl ml-1">${factor1} × ${factor2} = ${correctValue}</span>`;
+                    
+                    // Show double bonus indicator if user maintains a strong streak
+                    if (currentStreak >= 5) {
+                        streakBonusMsg.classList.remove('hidden');
+                        streakBonusMsg.textContent = `🔥 ${currentStreak} in a row! You're on fire!`;
+                    } else {
+                        streakBonusMsg.classList.add('hidden');
+                    }
+                } else {
+                    playSound('incorrect');
+                    scoreIncorrect++;
+                    currentStreak = 0; // reset streak on failure
+
+                    // Apply failure visual states
+                    gameCard.className = "neo-card bg-rose-100 rounded-3xl p-6 flex flex-col items-center justify-between min-h-[380px] transition-all duration-300 relative overflow-hidden animate-shake";
+                    
+                    feedbackEmoji.textContent = "💔";
+                    feedbackTitle.textContent = "Not Quite!";
+                    feedbackTitle.className = "heading-font text-4xl md:text-5xl uppercase tracking-wider mb-2 text-rose-600 drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]";
+                    feedbackDetail.innerHTML = `Let's learn: <span class="heading-font text-indigo-700 text-3xl md:text-4xl block mt-2">${factor1} × ${factor2} = ${correctValue}</span> <span class="text-xs text-slate-500 block mt-2">(You answered ${parsedAnswer})</span>`;
+                    streakBonusMsg.classList.add('hidden');
+                }
+
+                // Update scoreboard DOM
+                updateScoreboard();
+                
+                // Set focus automatically to next button
+                btnNext.focus();
+            }
+
+            function updateScoreboard() {
+                textScoreCorrect.textContent = scoreCorrect;
+                textScoreIncorrect.textContent = scoreIncorrect;
+                textScoreStreak.textContent = currentStreak;
+
+                // Dynamically spice up the streak container on hot streaks
+                if (currentStreak >= 10) {
+                    streakContainer.className = "neo-card bg-rose-500 p-2 md:p-3 text-center rounded-2xl flex flex-col justify-center animate-pulse border-4 border-yellow-300 scale-105";
+                } else if (currentStreak >= 5) {
+                    streakContainer.className = "neo-card bg-orange-500 p-2 md:p-3 text-center rounded-2xl flex flex-col justify-center border-2 border-black scale-102";
+                } else {
+                    streakContainer.className = "neo-card bg-amber-400 p-2 md:p-3 text-center rounded-2xl flex flex-col justify-center";
+                }
+            }
+
+            function resetScoreboard() {
+                if (confirm('Are you sure you want to reset your score to 0?')) {
+                    scoreCorrect = 0;
+                    scoreIncorrect = 0;
+                    currentStreak = 0;
+                    updateScoreboard();
+                    newQuestion();
+                }
+            }
+
+            // Setup Interactive Listeners
+            // Virtual Keyboard number buttons
+            document.querySelectorAll('.numkey').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const value = e.currentTarget.getAttribute('data-value');
+                    appendInput(value);
+                });
+            });
+
+            btnSubmit.addEventListener('click', checkAnswer);
+            btnNext.addEventListener('click', newQuestion);
+            btnClear.addEventListener('click', performClear);
+            btnBackspace.addEventListener('click', performBackspace);
+            btnResetScore.addEventListener('click', resetScoreboard);
+
+            // Listen for Physical Hardware Keyboard inputs (Standard Desktop access)
+            document.addEventListener('keydown', (e) => {
+                // Ignore key events when focusing elements like inputs if any (not present here, but safe practice)
+                if (e.altKey || e.ctrlKey || e.metaKey) return;
+
+                if (currentMode === 'question') {
+                    if (e.key >= '0' && e.key <= '9') {
+                        e.preventDefault();
+                        appendInput(e.key);
+                    } else if (e.key === 'Backspace') {
+                        e.preventDefault();
+                        performBackspace();
+                    } else if (e.key === 'Delete' || e.key === 'Escape') {
+                        e.preventDefault();
+                        performClear();
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (userTypedInput !== "") {
+                            checkAnswer();
+                        }
+                    }
+                } else if (currentMode === 'feedback') {
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        newQuestion();
+                    }
+                }
+            });
+
+            // Prevent double tap zooming on touch displays
+            document.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 1) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            // Initialize App state
+            generateTableSelectors();
+            newQuestion();
+        });
+    </script>
+</body>
+</html>
